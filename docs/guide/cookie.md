@@ -1,23 +1,39 @@
+---
+title: Cookies
+---
+
 # Cookies
 
-Mocket provides methods to read and write cookies in your handlers.
+Mocket provides methods to read and write cookies in handlers.
 
 ## Usage
 
-### Setting Cookies
+### Setting cookies
 
-Use `res.set_cookie` to set a cookie on the response.
+Use `res.set_cookie` with an `@http.Cookie` value:
 
 ```moonbit
 app.get("/login", event => {
-  event.res.set_cookie("session_id", "12345", max_age=3600, http_only=true)
+  event.res.set_cookie(
+    @http.Cookie(
+      "session_id",
+      "12345",
+      path="/",
+      max_age=3600L,
+      secure=true,
+      http_only=true,
+      extensions=["SameSite=Lax"],
+    ),
+  )
   "Logged in"
 })
 ```
 
-### Getting Cookies
+`@http` is the `moonbitlang/async/http` package.
 
-Use `req.get_cookie` to retrieve a cookie from the request.
+### Getting cookies
+
+Use `req.get_cookie` to retrieve a cookie from the request:
 
 ```moonbit
 app.get("/dashboard", event => {
@@ -28,9 +44,9 @@ app.get("/dashboard", event => {
 })
 ```
 
-### Deleting Cookies
+### Deleting cookies
 
-Use `res.delete_cookie` to delete a cookie (by setting its expiration date to the past).
+Use `res.delete_cookie` to expire a cookie:
 
 ```moonbit
 app.get("/logout", event => {
@@ -39,54 +55,51 @@ app.get("/logout", event => {
 })
 ```
 
-## API Reference
+## API reference
 
 ### `HttpResponse::set_cookie`
 
 ```moonbit
 pub fn set_cookie(
   self : HttpResponse,
-  name : String,
-  value : String,
-  max_age? : Int,
-  path? : String,
-  domain? : String,
-  secure? : Bool,
-  http_only? : Bool,
-  same_site? : SameSiteOption,
+  cookie : @http.Cookie,
 ) -> Unit
 ```
-
-- `name`: The name of the cookie.
-- `value`: The value of the cookie.
-- `max_age`: Max age in seconds.
-- `path`: The path for the cookie.
-- `domain`: The domain for the cookie.
-- `secure`: If true, the cookie is only sent over HTTPS.
-- `http_only`: If true, the cookie is not accessible via JavaScript.
-- `same_site`: Controls the `SameSite` attribute (`Lax`, `Strict`, or `SameSiteNone`).
 
 ### `HttpRequest::get_cookie`
 
 ```moonbit
-pub fn get_cookie(self : HttpRequest, name : String) -> CookieItem?
+pub fn get_cookie(self : HttpRequest, name : String) -> @http.Cookie?
 ```
 
-Returns `Some(CookieItem)` if the cookie exists, or `None`.
+Returns `Some(cookie)` when the request contains the cookie, or `None`.
 
-### `CookieItem`
+### `@http.Cookie`
 
-The `CookieItem` struct contains the details of a cookie:
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `String` | Cookie name. |
+| `value` | `String` | Cookie value. |
+| `path` | `String?` | Value of the `Path` attribute. |
+| `expires_raw` | `String?` | Raw value of the `Expires` attribute. |
+| `max_age` | `Int64?` | Lifetime in seconds. |
+| `domain` | `String?` | Value of the `Domain` attribute. |
+| `secure` | `Bool` | Whether the cookie has the `Secure` attribute. |
+| `http_only` | `Bool` | Whether the cookie has the `HttpOnly` attribute. |
+| `extensions` | `Array[String]` | Additional attributes such as `SameSite=Lax`. |
+
+Create a cookie with optional attributes:
 
 ```moonbit
-pub struct CookieItem {
-  name : String
-  value : String
-  max_age : Int?
-  path : String?
-  domain : String?
-  secure : Bool?
-  http_only : Bool?
-  same_site : SameSiteOption?
-}
+@http.Cookie(
+  "session_id",
+  "12345",
+  path="/",
+  max_age=3600L,
+  secure=true,
+  http_only=true,
+  extensions=["SameSite=Lax"],
+)
 ```
+
+`SameSite` is supplied through `extensions`; the cookie constructor has no separate `same_site` argument. Request cookies parsed by `get_cookie` contain the name and value sent by the client.

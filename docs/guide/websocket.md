@@ -1,77 +1,86 @@
+---
+title: WebSocket
+---
+
 # WebSocket
 
-Mocket supports WebSocket connections, allowing you to build real-time applications.
+Mocket supports WebSocket connections for real-time applications.
 
 ## Usage
 
-Use the `ws` method on your application instance to register a WebSocket route.
+Register a WebSocket route with `app.ws`:
 
 ```moonbit
 async fn main {
-  let app = @mocket.new()
-  app.ws("/ws", event => match event {
-    Open(peer) => println("WS open: " + peer.to_string())
-    Message(peer, msg) =>
-      match msg {
-        Text(s) => {
-          println("WS message: " + s)
-          peer.text(s)
+  let app = @mocket.App()
+  app.ws("/ws", event => {
+    match event {
+      Open(peer) => println("WS open: " + peer.to_string())
+      Message(peer, msg) =>
+        match msg {
+          Text(s) => {
+            println("WS message: " + s)
+            peer.text(s)
+          }
+          Binary(bytes) => {
+            println("WS binary: " + bytes.length().to_string() + " bytes")
+            peer.binary(bytes)
+          }
+          Ping => {
+            println("WS ping")
+            peer.pong()
+          }
         }
-        Binary(bytes) => {
-          println("WS binary: " + bytes.length().to_string() + " bytes")
-          peer.binary(bytes)
-        }
-        Ping => {
-          println("WS ping")
-          peer.pong()
-        }
-      }
-    Close(peer) => println("WS close: " + peer.to_string())
+      Close(peer) => println("WS close: " + peer.to_string())
+    }
   })
   println("WebSocket echo server listening on ws://localhost:8080/ws")
   app.listen(":8080")
 }
 ```
 
-## WebSocket Events
+## WebSocket events
 
-The handler function receives a `WebSocketEvent` enum:
+The handler receives a `WebSocketEvent` value:
 
-- `Open(WebSocketPeer)`: Triggered when a new connection is established.
-- `Message(WebSocketPeer, WebSocketAggregatedMessage)`: Triggered when a message is received. The body can be `Text` or `Binary` or `Ping`.
-- `Close(WebSocketPeer)`: Triggered when the connection is closed.
+- `Open(WebSocketPeer)`: A new connection is established.
+- `Message(WebSocketPeer, WebSocketAggregatedMessage)`: A message arrives. The message is `Text`, `Binary`, or `Ping`.
+- `Close(WebSocketPeer)`: The connection closes.
 
 ## WebSocketPeer
 
-The `WebSocketPeer` struct represents a connected client and provides methods to interact with it.
+`WebSocketPeer` represents a connected client.
 
 ### Methods
 
-- `text(message: String)`: Sends a text message to the client.
-- `binary(message: Bytes)`: Sends a binary message to the client.
-- `pong()`: Sends a pong response.
-- `subscribe(channel: String)`: Subscribes the client to a pub/sub channel.
-- `unsubscribe(channel: String)`: Unsubscribes the client from a channel.
-- `publish(channel: String, message: String)`: Publishes a message to a channel (broadcasts to all subscribers).
+- `peer.text(message)`: Sends a text message to the client.
+- `peer.binary(message)`: Sends a binary message to the client.
+- `peer.pong()`: Sends a pong response.
+- `peer.subscribe(channel)`: Subscribes the client to a pub/sub channel.
+- `peer.unsubscribe(channel)`: Unsubscribes the client from a channel.
+- `@mocket.WebSocketPeer::publish(channel, message)`: Publishes a text message to all subscribers of a channel.
 
-## Pub/Sub Example
+## Pub/sub example
 
-You can use the built-in pub/sub mechanism to broadcast messages to multiple clients.
+Use the built-in pub/sub mechanism to broadcast messages to multiple clients:
 
 ```moonbit
-app.ws("/chat", event => match event {
-  Open(peer) => {
-    peer.subscribe("chat_room")
-    @mocket.WebSocketPeer::publish("chat_room", "User joined")
-  }
-  Message(peer, msg) => {
-    match msg {
-      Text(msg) => @mocket.WebSocketPeer::publish("chat_room", msg)
-      _ => ()
+app.ws("/chat", event => {
+  match event {
+    Open(peer) => {
+      peer.subscribe("chat_room")
+      @mocket.WebSocketPeer::publish("chat_room", "User joined")
     }
-  }
-  Close(peer) => {
-    peer.unsubscribe("chat_room")
+    Message(peer, msg) => {
+      match msg {
+        Text(msg) =>
+          @mocket.WebSocketPeer::publish("chat_room", msg)
+        _ => ()
+      }
+    }
+    Close(peer) => {
+      peer.unsubscribe("chat_room")
+    }
   }
 })
 ```

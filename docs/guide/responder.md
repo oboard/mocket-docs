@@ -1,48 +1,55 @@
-# Responder Guide
+---
+title: Responder
+---
 
-Responder is Mocket’s unified response protocol. Route handlers and middlewares return an object that implements `Responder`. The runtime uses it to populate `HttpResponse` headers and status, and to serialize the body.
+# Responder
 
-## Responder Trait
+Responder is Mocket's unified response protocol. Route handlers and middleware return an object that implements `Responder`. The runtime uses it to populate `HttpResponse` headers and status, and to serialize the body.
+
+The examples on this page assume `using @mocket {type HttpResponse}` so `HttpResponse` and status constructors such as `OK` and `BadRequest` are in scope.
+
+## Responder trait
+
 ```moonbit
-trait Responder {
-  options(Self, res: HttpResponse) -> Unit
-  output(Self, buf: @buffer.Buffer) -> Unit
+pub(open) trait Responder {
+  fn options(Self, res : HttpResponse) -> Unit
+  async fn output(Self, writer : &@io.Writer) -> Unit
 }
 ```
 
-Common constructs:
+Common return values:
 
-- Text: return `String` / `StringView`.
-- JSON: return `Json` or an object’s `.to_json()`; or `HttpResponse::json(...)`.
-- Binary: return `Bytes`.
-- HTML: use `html(showable)`.
-- Full response: return `HttpResponse::new(...)`, or use `.to_responder()` when you need an explicit responder object.
+- Text: `String` or `StringView`.
+- JSON: `Json`, an object's `.to_json()`, or `HttpResponse::json(...)`.
+- Binary: `Bytes`.
+- HTML: `@mocket.html(showable)`.
+- Full response: `HttpResponse(StatusCode, ...)`, or `.to_responder()` when an explicit responder reference is needed.
 
-## Custom Responder
+## Custom responder
 
-Implement `Responder` for your own type to control headers and serialization, e.g., CSV:
+Implement `Responder` for your own type to control headers and serialization, such as a CSV response:
 
 ```moonbit
 struct Csv(String)
 
-impl @mocket.Responder for Csv with options(_, res) -> Unit {
+impl @mocket.Responder for Csv with fn options(_, res) -> Unit {
   res.headers["Content-Type"] = "text/csv; charset=utf-8"
 }
 
-impl @mocket.Responder for Csv with output(self, buf) -> Unit {
-  buf.write_bytes(@utf8.encode(self.0))
+impl @mocket.Responder for Csv with fn output(self, writer) {
+  writer.write(self.0)
 }
 
-@mocket.HttpResponse::new(OK).body(Csv("a,b,c\n1,2,3"))
+@mocket.HttpResponse(OK).body(Csv("a,b,c\n1,2,3"))
 ```
 
-## Usage Example
+## Usage examples
 
 ```moonbit
-// Text Response
+// Text response
 app.get("/", _event => "⚡️ Tadaa!")
 
-// JSON Request
+// JSON request
 // curl --location 'localhost:4000/json' \
 // --header 'Content-Type: application/json' \
 // --data '{
@@ -53,25 +60,28 @@ app.post("/json", event => {
   try {
     let payload : Json = event.req.json()
     guard payload is Object(obj) else {
-      return HttpResponse::new(BadRequest).body("Invalid JSON")
+      return HttpResponse(BadRequest).body("Invalid JSON")
     }
     guard obj.get("name") is Some(String(name)) else {
-      return HttpResponse::new(BadRequest).body("Invalid JSON")
+      return HttpResponse(BadRequest).body("Invalid JSON")
     }
     guard obj.get("age") is Some(Number(age, ..)) else {
-      return HttpResponse::new(BadRequest).body("Invalid JSON")
+      return HttpResponse(BadRequest).body("Invalid JSON")
     }
     "Hello, \{name}. You are \{age.to_int()} years old."
   } catch {
-    _ => return HttpResponse::new(BadRequest).body("Invalid JSON")
+    _ => return HttpResponse(BadRequest).body("Invalid JSON")
   }
 })
 
-// Echo Server
-app.post("/echo", e => e.req)
+// Echo server
+app.post("/echo", event => {
+  let body : Bytes = event.req.body()
+  body
+})
 
-// HTML Response
+// HTML response
 app.get("/html", _ => {
-  HttpResponse::new(OK).body(@mocket.html("<h1>Hello</h1>"))
+  HttpResponse(OK).body(@mocket.html("<h1>Hello</h1>"))
 })
 ```

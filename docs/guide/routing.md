@@ -1,38 +1,33 @@
+---
+title: Routing
+---
+
 # Routing
 
 Mocket's routing system maps incoming HTTP requests to handler functions. It provides an Express.js-like API with optimized performance for both static and dynamic routes.
 
-## Basic Routing
+## Basic routing
 
-### HTTP Methods
+### HTTP methods
 
 Register routes using HTTP method functions:
 
 ```moonbit
-let app = @mocket.new()
+let app = @mocket.App()
 
 app.get("/", _event => "GET request")
-
 app.post("/users", _event => ({ "message": "User created" } : Json))
-
 app.put("/users/:id", _event => "User updated")
-
 app.delete("/users/:id", _event => "User deleted")
 ```
 
-Common methods: `get`, `post`, `put`, `patch`, `delete`, `head`, `options`,
-`trace`, and `connect`.
+Common methods include `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `trace`, and `connect`.
 
-Extended HTTP/WebDAV method helpers are also available: `acl`, `bind`,
-`checkin`, `checkout`, `copy`, `label`, `link`, `lock`, `merge`,
-`mkactivity`, `mkcalendar`, `mkcol`, `mkredirectref`, `mkworkspace`, `move_`,
-`orderpatch`, `pri`, `propfind`, `proppatch`, `query`, `rebind`, `report`,
-`search`, `unbind`, `uncheckout`, `unlink`, `unlock`, `update`,
-`updateredirectref`, and `version_control`.
+Extended HTTP and WebDAV method helpers are also available: `acl`, `bind`, `checkin`, `checkout`, `copy`, `label`, `link`, `lock`, `merge`, `mkactivity`, `mkcalendar`, `mkcol`, `mkredirectref`, `mkworkspace`, `move_`, `orderpatch`, `pri`, `propfind`, `proppatch`, `query`, `rebind`, `report`, `search`, `unbind`, `uncheckout`, `unlink`, `unlock`, `update`, `updateredirectref`, and `version_control`.
 
 Use `on(method, path, handler)` when you need to register a method by string.
 
-### Catch-All Routes
+### Catch-all routes
 
 Use `all()` to handle any HTTP method:
 
@@ -40,9 +35,9 @@ Use `all()` to handle any HTTP method:
 app.all("/api/**", _event => "API endpoint")
 ```
 
-## Route Patterns
+## Route patterns
 
-### Static Routes
+### Static routes
 
 Static routes match exact paths:
 
@@ -52,13 +47,13 @@ app.get("/contact", handler)
 app.get("/api/status", handler)
 ```
 
-### Dynamic Routes
+### Dynamic routes
 
-Dynamic routes use parameters and wildcards:
+Dynamic routes use parameters and wildcards.
 
-#### Path Parameters
+#### Path parameters
 
-Use `:parameter` to capture path segments:
+Use `:parameter` to capture a path segment:
 
 ```moonbit
 app.get("/users/:id", event => {
@@ -93,25 +88,25 @@ app.get("/static/**", event => {
 })
 ```
 
-## Route Matching
+## Route matching
 
-### Matching Priority
+### Matching priority
 
-Static routes are checked before dynamic routes for the same HTTP method. Dynamic
-routes are checked in the order they were registered:
+Static routes are checked before dynamic routes for the same HTTP method. Dynamic routes are checked in the order they were registered:
 
 ```moonbit
-app.get("/users/admin", _event => "Admin user")  // This will match first
-
-app.get("/users/:id", _event => "Regular user")  // This won't match for /users/admin
+app.get("/users/admin", _event => "Admin user")
+app.get("/users/:id", _event => "Regular user")
 ```
 
-## Route Groups
+For `/users/admin`, the first route handles the request.
 
-Group related routes with common prefixes:
+## Route groups
+
+Group related routes with a common prefix:
 
 ```moonbit
-let app = @mocket.new()
+let app = @mocket.App()
 
 app.group("/api/v1", api => {
   api.get("/users", _ => "List users")
@@ -123,9 +118,9 @@ app.group("/api/v1", api => {
 })
 ```
 
-## Advanced Patterns
+## Advanced patterns
 
-### Multiple Parameters
+### Multiple parameters
 
 ```moonbit
 app.get("/api/:version/users/:id/posts/:post_id", event => {

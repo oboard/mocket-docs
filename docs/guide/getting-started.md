@@ -1,22 +1,26 @@
 ---
 title: Getting Started
 ---
-# Mocket - Getting Started
+
+# Getting Started
 
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A//mooncakes.io/api/v0/manifest/oboard/mocket&query=%24.latest_version&label=mooncakes&color=yellow)](https://mooncakes.io/docs/oboard/mocket)
 
-A web framework for MoonBit.
+Mocket is a web framework for MoonBit.
 
-## Quick Start
+## Quick start
 
+Add Mocket to your project:
 
 ```bash
 moon add oboard/mocket
 ```
 
+Create an application and register a route:
+
 ```moonbit
 async fn main {
-  let app = @mocket.new()
+  let app = @mocket.App()
   app.get("/", _ => "Hello, Mocket!")
   app.group("/api", group => {
     group.get("/status", _ => ({ "status": "ok" } : Json))
@@ -25,35 +29,32 @@ async fn main {
 }
 ```
 
----
+Visit `http://localhost:4000`.
 
+## Backends
 
-Mocket supports both `js` and `native` backends.
+Mocket supports the `js`, `wasm`, and `native` targets. Set the backend in Visual Studio Code with **MoonBit: Select Backend**, or pass `--target` when running an example. The `examples/route` project supports all three targets.
 
-### JavaScript Backend
-
-Set the backend of MoonBit to `js` in `Visual Studio Code`
-
-Command: `MoonBit: Select Backend` -> `js`
+### JavaScript backend
 
 ```bash
-moon run src/example --target js
+moon run examples/route --target js
 ```
 
-### Native Backend
-
-Set the backend of MoonBit to `native` in `Visual Studio Code`
-
-Command: `MoonBit: Select Backend` -> `native`
+### WebAssembly backend
 
 ```bash
-moon run src/example --target native
+moon run examples/route --target wasm
 ```
 
-Then visit `http://localhost:4000`
+### Native backend
+
+```bash
+moon run examples/route --target native
+```
+
+The native target is Mocket's preferred target.
 
 ::: tip
-`Mocket::serve(port=...)` is still available for compatibility, but it is
-deprecated. New code should use `Mocket::listen(address)`, such as
-`app.listen(":4000")`.
+`App::serve(port~)` remains available for compatibility, but it is deprecated. New code should use `app.listen(address)`, such as `app.listen(":4000")`.
 :::
